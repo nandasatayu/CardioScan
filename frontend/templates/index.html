@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CardioScan — AI Arrhythmia Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy-mid: #112240;
+    --navy-light: #1e3a5f;
+    --teal: #00c8b4;
+    --teal-dim: rgba(0,200,180,0.15);
+    --red: #e63946;
+    --white: #f0f4f8;
+    --muted: #8899aa;
+    --border: rgba(0,200,180,0.2);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ─── ECG Background Canvas ─── */
+  #ecg-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem 4rem;
+    backdrop-filter: blur(14px);
+    background: rgba(10,22,40,0.7);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--teal);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--teal); }
+
+  .nav-cta {
+    background: var(--teal);
+    color: var(--navy) !important;
+    padding: 0.55rem 1.4rem;
+    border-radius: 100px;
+    font-weight: 600 !important;
+    transition: transform 0.2s, box-shadow 0.2s !important;
+  }
+
+  .nav-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(0,200,180,0.35) !important;
+    color: var(--navy) !important;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 8rem 4rem 4rem;
+  }
+
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--teal-dim);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.4rem 1rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--teal);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 1.6rem;
+    animation: fadeUp 0.7s ease both;
+  }
+
+  .pulse-dot {
+    width: 8px; height: 8px;
+    background: var(--teal);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.8rem, 5vw, 4.2rem);
+    line-height: 1.12;
+    color: var(--white);
+    margin-bottom: 1.4rem;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--teal);
+  }
+
+  .hero-desc {
+    font-size: 1.05rem;
+    color: var(--muted);
+    line-height: 1.75;
+    max-width: 480px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--teal);
+    color: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 0.85rem 2rem;
+    border-radius: 100px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(0,200,180,0.4);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.95rem;
+    padding: 0.85rem 2rem;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* ─── HERO VISUAL ─── */
+  .hero-visual {
+    position: relative;
+    animation: fadeUp 0.9s 0.25s ease both;
+  }
+
+  .monitor-card {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .monitor-card::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 20%; right: 20%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  }
+
+  .monitor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .monitor-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .live-badge {
+    background: rgba(230,57,70,0.15);
+    border: 1px solid rgba(230,57,70,0.4);
+    color: var(--red);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.2rem 0.7rem;
+    border-radius: 100px;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .live-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+  }
+
+  #ecg-canvas {
+    width: 100%;
+    height: 140px;
+    display: block;
+  }
+
+  .monitor-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .stat-item {
+    background: rgba(0,200,180,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--teal);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .floating-alert {
+    position: absolute;
+    bottom: -1.5rem;
+    right: -1.5rem;
+    background: var(--navy-mid);
+    border: 1px solid rgba(230,57,70,0.4);
+    border-radius: 14px;
+    padding: 0.9rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .alert-icon {
+    width: 36px; height: 36px;
+    background: rgba(230,57,70,0.15);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--red);
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .alert-text { font-size: 0.8rem; }
+  .alert-text strong { display: block; color: var(--red); font-size: 0.85rem; }
+  .alert-text span { color: var(--muted); font-size: 0.75rem; }
+
+  /* ─── HOW IT WORKS ─── */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 7rem 4rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 0.8rem;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+    line-height: 1.2;
+    margin-bottom: 1rem;
+  }
+
+  .section-desc {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.8;
+    max-width: 500px;
+    font-weight: 300;
+    margin-bottom: 4rem;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+
+  .step-card {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: default;
+  }
+
+  .step-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 50px rgba(0,200,180,0.1);
+  }
+
+  .step-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3.5rem;
+    color: rgba(0,200,180,0.12);
+    position: absolute;
+    top: 0.5rem;
+    right: 1.2rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .step-icon {
+    width: 50px; height: 50px;
+    background: var(--teal-dim);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 1.4rem;
+    font-size: 1.3rem;
+  }
+
+  .step-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.25rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .step-text {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ─── FEATURES ─── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .feature-item {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.5rem;
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .feature-item:hover { border-color: var(--teal); }
+
+  .feature-dot {
+    width: 10px; height: 10px;
+    background: var(--teal);
+    border-radius: 50%;
+    margin-top: 0.35rem;
+    flex-shrink: 0;
+  }
+
+  .feature-item h4 {
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .feature-item p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  /* ─── CTA SECTION ─── */
+  .cta-section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 4rem;
+    text-align: center;
+  }
+
+  .cta-box {
+    max-width: 700px;
+    margin: 0 auto;
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(0,200,180,0.08), transparent 60%);
+    pointer-events: none;
+  }
+
+  .cta-box h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .cta-box p {
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+    font-size: 1rem;
+    font-weight: 300;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 2rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  footer p { color: var(--muted); font-size: 0.85rem; }
+
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .footer-links a {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--teal); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Divider line */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .hero { padding: 7rem 1.5rem 3rem; }
+    .hero-inner { grid-template-columns: 1fr; gap: 3rem; }
+    .hero-visual { display: none; }
+    .section { padding: 4rem 1.5rem; }
+    .steps { grid-template-columns: 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .cta-section { padding: 3rem 1.5rem; }
+    .cta-box { padding: 2.5rem 1.5rem; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="ecg-bg"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="logo">
+    <span class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="2,12 6,12 8,5 10,19 12,9 14,15 16,12 22,12"/>
+      </svg>
+    </span>
+    CardioScan
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="/upload" class="nav-cta">Analyse ECG →</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <div class="hero-badge"><span class="pulse-dot"></span> AI-Powered Cardiac Analysis</div>
+      <h1>Detect <em>Arrhythmia</em><br/>before it becomes critical</h1>
+      <p class="hero-desc">Upload your ECG recording and receive an instant AI-generated diagnostic report — formatted like a physician's prescription with personalised precautions.</p>
+      <div class="hero-actions">
+        <a href="upload.html" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload ECG
+        </a>
+        <a href="#how" class="btn-secondary">Learn More</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="monitor-card">
+        <div class="monitor-header">
+          <span class="monitor-title">ECG Monitor — Lead II</span>
+          <span class="live-badge">LIVE</span>
+        </div>
+        <canvas id="ecg-canvas"></canvas>
+        <div class="monitor-stats">
+          <div class="stat-item">
+            <div class="stat-value" id="hr-val">72</div>
+            <div class="stat-label">BPM</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">0.38</div>
+            <div class="stat-label">PR (s)</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">98<span style="font-size:1rem">%</span></div>
+            <div class="stat-label">SpO₂</div>
+          </div>
+        </div>
+        <div class="floating-alert">
+          <div class="alert-icon">⚠</div>
+          <div class="alert-text">
+            <strong>Afib Detected</strong>
+            <span>Irregular R-R interval</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-label">Process</div>
+  <h2 class="section-title">Three steps to<br/>your cardiac report</h2>
+  <p class="section-desc">Our pipeline combines deep-learning waveform analysis with clinical knowledge to produce reports that a physician can instantly act upon.</p>
+  <div class="steps">
+    <div class="step-card">
+      <span class="step-number">01</span>
+      <div class="step-icon">📤</div>
+      <h3 class="step-title">Upload Your ECG</h3>
+      <p class="step-text">Submit your ECG image or PDF from any standard 12-lead recorder. We support all common export formats from hospital and home monitors.</p>
+    </div>
+    <div class="step-card">
+      <span class="step-number">02</span>
+      <div class="step-icon">🧠</div>
+      <h3 class="step-title">AI Analysis</h3>
+      <p class="step-text">Our model detects P-waves, QRS complexes, T-waves, and interval irregularities — classifying rhythm patterns across 17 arrhythmia types.</p>
+    </div>
+    <div class="step-card">
+      <span class="step-number">03</span>
+      <div class="step-icon">📋</div>
+      <h3 class="step-title">Prescription Report</h3>
+      <p class="step-text">Receive a structured physician-style report listing findings, risk grade, and personalised precautionary advice within seconds.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;">
+    <div>
+      <div class="section-label">Capabilities</div>
+      <h2 class="section-title">Clinical-grade precision at your fingertips</h2>
+      <p class="section-desc">Built with cardiologists, trained on 500,000+ annotated ECG records across diverse populations.</p>
+      <a href="/upload" class="btn-primary" style="margin-top:1rem;">Start Analysis →</a>
+    </div>
+    <div class="features-grid">
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>Atrial Fibrillation</h4>
+          <p>Detects irregular RR intervals and absent P-waves indicative of AF.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>Ventricular Tachycardia</h4>
+          <p>Identifies wide QRS complexes and rapid ventricular rate patterns.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>Heart Block Analysis</h4>
+          <p>Grades 1st, 2nd, and 3rd degree AV blocks from PR interval changes.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>ST Segment Deviation</h4>
+          <p>Flags potential ischaemia via elevation or depression detection.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>QTc Prolongation</h4>
+          <p>Calculates corrected QT and alerts for drug-induced prolongation risk.</p>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <div>
+          <h4>Instant PDF Report</h4>
+          <p>Shareable prescription-style PDF generated in under 10 seconds.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-box">
+    <h2>Your heart speaks.<br/>We listen.</h2>
+    <p>Upload an ECG now and get your AI-assisted diagnostic report instantly — no account required.</p>
+    <a href="/upload" class="btn-primary" style="font-size:1rem;padding:1rem 2.5rem;">
+      Analyse My ECG &nbsp;→
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 CardioScan. For informational purposes only. Not a substitute for professional medical advice.</p>
+  <ul class="footer-links">
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Terms</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+</footer>
+
+<script>
+// ─── Background ECG Lines ───
+const bgCanvas = document.getElementById('ecg-bg');
+const bgCtx = bgCanvas.getContext('2d');
+
+function resizeBg() {
+  bgCanvas.width = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+}
+resizeBg();
+window.addEventListener('resize', resizeBg);
+
+function drawBgECG() {
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  bgCtx.strokeStyle = '#00c8b4';
+  bgCtx.lineWidth = 1.5;
+  const rows = 4;
+  const rowH = bgCanvas.height / rows;
+  for (let r = 0; r < rows; r++) {
+    bgCtx.beginPath();
+    let x = 0, y = rowH * r + rowH / 2;
+    bgCtx.moveTo(x, y);
+    while (x < bgCanvas.width) {
+      // flat
+      bgCtx.lineTo(x + 40, y);
+      x += 40;
+      // P wave
+      bgCtx.quadraticCurveTo(x + 10, y - 12, x + 20, y);
+      x += 20;
+      // flat
+      bgCtx.lineTo(x + 20, y);
+      x += 20;
+      // QRS down
+      bgCtx.lineTo(x + 5, y + 10);
+      x += 5;
+      // QRS up spike
+      bgCtx.lineTo(x + 5, y - 40);
+      x += 5;
+      // QRS back
+      bgCtx.lineTo(x + 5, y + 8);
+      x += 5;
+      bgCtx.lineTo(x + 10, y);
+      x += 10;
+      // T wave
+      bgCtx.quadraticCurveTo(x + 15, y - 18, x + 30, y);
+      x += 30;
+      // flat
+      bgCtx.lineTo(x + 30, y);
+      x += 30;
+    }
+    bgCtx.stroke();
+  }
+}
+
+drawBgECG();
+window.addEventListener('resize', drawBgECG);
+
+// ─── Hero Monitor ECG ───
+const ecgCanvas = document.getElementById('ecg-canvas');
+if (ecgCanvas) {
+  const ctx = ecgCanvas.getContext('2d');
+  ecgCanvas.width = ecgCanvas.offsetWidth * window.devicePixelRatio;
+  ecgCanvas.height = 140 * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  const W = ecgCanvas.offsetWidth, H = 140;
+
+  let offset = 0;
+
+  function ecgY(x) {
+    const cycle = 160;
+    const pos = ((x + offset) % cycle + cycle) % cycle;
+    const mid = H / 2;
+    if (pos < 30) return mid;
+    if (pos < 40) return mid - 8 * Math.sin(Math.PI * (pos - 30) / 10);
+    if (pos < 55) return mid;
+    if (pos < 60) return mid + 6;
+    if (pos < 63) return mid - 48;
+    if (pos < 68) return mid + 10;
+    if (pos < 75) return mid;
+    if (pos < 100) return mid - 12 * Math.sin(Math.PI * (pos - 75) / 25);
+    return mid;
+  }
+
+  function drawECG() {
+    ctx.clearRect(0, 0, W, H);
+    // Grid
+    ctx.strokeStyle = 'rgba(0,200,180,0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < W; gx += 20) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (let gy = 0; gy < H; gy += 20) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+    // Glow
+    ctx.shadowColor = '#00c8b4';
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = '#00c8b4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, ecgY(0));
+    for (let x = 1; x < W; x++) {
+      ctx.lineTo(x, ecgY(x));
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    offset += 1.5;
+    requestAnimationFrame(drawECG);
+  }
+  drawECG();
+
+  // Animate BPM
+  const hrEl = document.getElementById('hr-val');
+  setInterval(() => {
+    const base = 72;
+    hrEl.textContent = base + Math.floor(Math.random() * 5 - 2);
+  }, 1200);
+}
+</script>
+
+</body>
+</html>

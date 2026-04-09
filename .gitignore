@@ -1,0 +1,28 @@
+# Environments
+venv/
+env/
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Model weights (Usually too large for Git)
+backend/models/weights/*.pth
+*.pth
+
+# Auto-generated user data and directories
+uploads/
+reports/
+
+# Test files generated locally
+test_ecg.csv
+sample_ecg.png
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

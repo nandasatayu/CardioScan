@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Upload ECG — CardioScan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy-mid: #112240;
+    --navy-light: #1e3a5f;
+    --teal: #00c8b4;
+    --teal-dim: rgba(0,200,180,0.12);
+    --red: #e63946;
+    --white: #f0f4f8;
+    --muted: #8899aa;
+    --border: rgba(0,200,180,0.2);
+    --success: #2ec27e;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.4rem 4rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,22,40,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--teal);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; }
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .back-btn:hover { color: var(--teal); }
+
+  /* LAYOUT */
+  .page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(100vh - 72px);
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    padding: 4rem;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .panel-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+
+  .panel-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    line-height: 1.2;
+  }
+
+  .panel-desc {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.75;
+    font-weight: 300;
+  }
+
+  /* PATIENT FORM */
+  .form-section {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.8rem;
+  }
+
+  .form-section-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 1.3rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  input, select, textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 0.7rem 0.9rem;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--teal);
+  }
+
+  select option { background: var(--navy-mid); }
+
+  textarea { resize: none; height: 70px; }
+
+  /* CHECKBOX GROUP */
+  .checkbox-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.4rem 0.8rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .checkbox-label:hover { border-color: var(--teal); color: var(--white); }
+  .checkbox-label input[type="checkbox"] { display: none; }
+  .check-box {
+    width: 16px; height: 16px;
+    border: 2px solid var(--muted);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .checkbox-label input:checked + .check-box {
+    background: var(--teal);
+    border-color: var(--teal);
+  }
+
+  .checkbox-label input:checked + .check-box::after {
+    content: '✓';
+    color: var(--navy);
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    padding: 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 3.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.3s, background 0.3s;
+    background: rgba(0,200,180,0.02);
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--teal);
+    background: var(--teal-dim);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+
+  .drop-icon {
+    width: 64px; height: 64px;
+    background: var(--teal-dim);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.4rem;
+    font-size: 1.5rem;
+    transition: transform 0.3s;
+  }
+
+  .drop-zone:hover .drop-icon { transform: scale(1.1); }
+
+  .drop-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .drop-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .drop-formats {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .format-tag {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  /* FILE PREVIEW */
+  .file-preview {
+    display: none;
+    background: var(--navy-mid);
+    border: 1px solid var(--teal);
+    border-radius: 16px;
+    padding: 1.2rem 1.5rem;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .file-preview.show { display: flex; }
+
+  .file-icon {
+    width: 44px; height: 44px;
+    background: var(--teal-dim);
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .file-info { flex: 1; }
+  .file-name { font-weight: 600; font-size: 0.9rem; }
+  .file-size { font-size: 0.8rem; color: var(--muted); }
+
+  .file-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: color 0.2s;
+    padding: 0.3rem;
+  }
+
+  .file-remove:hover { color: var(--red); }
+
+  /* PREVIEW IMAGE */
+  #preview-img {
+    display: none;
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    max-height: 200px;
+    object-fit: contain;
+    background: rgba(0,0,0,0.3);
+  }
+
+  /* TIPS */
+  .tips-box {
+    background: var(--navy-mid);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem;
+  }
+
+  .tips-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 1rem;
+  }
+
+  .tips-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .tips-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .tip-bullet {
+    width: 6px; height: 6px;
+    background: var(--teal);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 0.45rem;
+  }
+
+  /* SUBMIT BTN */
+  .submit-btn {
+    width: 100%;
+    background: var(--teal);
+    color: var(--navy);
+    border: none;
+    border-radius: 14px;
+    padding: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .submit-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0,200,180,0.35);
+  }
+
+  .submit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* PROGRESS */
+  .progress-container {
+    display: none;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .progress-container.show { display: flex; }
+
+  .progress-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+
+  .progress-step.active { color: var(--teal); }
+  .progress-step.done { color: var(--success); }
+
+  .step-icon-sm {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: grid;
+    place-items: center;
+    font-size: 0.65rem;
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .progress-step.active .step-icon-sm {
+    background: var(--teal-dim);
+    border-color: var(--teal);
+    animation: spin 1s linear infinite;
+  }
+
+  .progress-step.done .step-icon-sm {
+    background: rgba(46,194,126,0.2);
+    border-color: var(--success);
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .progress-bar-track {
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--teal);
+    border-radius: 100px;
+    transition: width 0.5s ease;
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .page { grid-template-columns: 1fr; }
+    .left-panel { padding: 2rem 1.5rem; border-right: none; border-bottom: 1px solid var(--border); }
+    .right-panel { padding: 2rem 1.5rem; }
+    .form-grid { grid-template-columns: 1fr; }
+    .checkbox-group { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">
+    <span class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="2,12 6,12 8,5 10,19 12,9 14,15 16,12 22,12"/>
+      </svg>
+    </span>
+    CardioScan
+  </a>
+  <a href="/" class="back-btn">
+    ← Back to Home
+  </a>
+</nav>
+
+<div class="page">
+  <!-- LEFT: Patient Info -->
+  <div class="left-panel">
+    <div>
+      <div class="panel-label">Step 1 of 2</div>
+      <h1 class="panel-title">Patient Information</h1>
+      <p class="panel-desc">Please provide basic patient details so the report can be personalised with appropriate risk context and recommendations.</p>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Personal Details</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="fname" placeholder="e.g. Ramesh" />
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="lname" placeholder="e.g. Kumar" />
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="age" placeholder="Years" min="1" max="120"/>
+        </div>
+        <div class="form-group">
+          <label>Biological Sex</label>
+          <select id="sex">
+            <option value="">Select</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Patient ID (optional)</label>
+          <input type="text" id="pid" placeholder="e.g. PT-20045"/>
+        </div>
+        <div class="form-group">
+          <label>Referring Physician</label>
+          <input type="text" id="doc" placeholder="Dr. Name"/>
+        </div>
+        <div class="form-group full">
+          <label>Known Conditions (if any)</label>
+          <textarea id="conditions" placeholder="e.g. Hypertension, Type 2 Diabetes…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Cardiac Risk Factors</div>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Smoking</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Hypertension</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Diabetes</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>High Cholesterol</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Family History</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Obesity</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Prior MI</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Sedentary Lifestyle</label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Current Symptoms</div>
+      <div class="checkbox-group">
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Palpitations</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Chest Pain</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Dizziness</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Shortness of Breath</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Syncope / Fainting</label>
+        <label class="checkbox-label"><input type="checkbox"><span class="check-box"></span>Fatigue</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Upload -->
+  <div class="right-panel">
+    <div>
+      <div class="panel-label">Step 2 of 2</div>
+      <h2 class="panel-title">Upload ECG Recording</h2>
+      <p style="color:var(--muted);font-size:0.95rem;line-height:1.7;font-weight:300;">
+        Upload a clear scan or photo of the 12-lead ECG printout, or export it digitally from your device.
+      </p>
+    </div>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.pdf,.xml,.csv" />
+      <div class="drop-icon">📂</div>
+      <div class="drop-title">Drag & Drop your ECG file</div>
+      <div class="drop-sub">or click to browse from your device</div>
+      <div class="drop-formats">
+        <span class="format-tag">PNG</span>
+        <span class="format-tag">JPG</span>
+        <span class="format-tag">PDF</span>
+        <span class="format-tag">XML</span>
+        <span class="format-tag">CSV</span>
+      </div>
+    </div>
+
+    <div class="file-preview" id="file-preview">
+      <div class="file-icon">📄</div>
+      <div class="file-info">
+        <div class="file-name" id="file-name">ecg_recording.png</div>
+        <div class="file-size" id="file-size">2.4 MB</div>
+      </div>
+      <button class="file-remove" id="file-remove" title="Remove">✕</button>
+    </div>
+
+    <img id="preview-img" alt="ECG Preview"/>
+
+    <div class="tips-box">
+      <div class="tips-title">Tips for best results</div>
+      <ul class="tips-list">
+        <li><span class="tip-bullet"></span>Ensure the ECG printout is flat and fully visible — avoid shadows and glare</li>
+        <li><span class="tip-bullet"></span>Include all 12 leads in the image for comprehensive analysis</li>
+        <li><span class="tip-bullet"></span>Standard paper speed of 25 mm/s gives the most accurate readings</li>
+        <li><span class="tip-bullet"></span>Digital exports (XML/CSV) from Holter devices are preferred over photos</li>
+        <li><span class="tip-bullet"></span>Minimum image resolution: 300 DPI for printed ECG scans</li>
+      </ul>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="progress-container" id="progress-container">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-steps">
+        <div class="progress-step" id="ps1"><span class="step-icon-sm">⟳</span> Uploading ECG file…</div>
+        <div class="progress-step" id="ps2"><span class="step-icon-sm">—</span> Preprocessing waveforms…</div>
+        <div class="progress-step" id="ps3"><span class="step-icon-sm">—</span> Running arrhythmia detection model…</div>
+        <div class="progress-step" id="ps4"><span class="step-icon-sm">—</span> Generating diagnostic report…</div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Analyse ECG
+    </button>
+  </div>
+</div>
+<script src="/static/js/api.js"></script>
+    <script src="/static/js/upload.js"></script>
+</body>
+</html>
